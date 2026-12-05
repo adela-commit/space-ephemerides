@@ -89,6 +89,10 @@ h1{
   line-height:1.15;
 }
 .sub{margin:6px 0 0;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+#dateText,#sub{cursor:pointer}
+#sub{text-decoration:underline dotted;text-underline-offset:3px}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.quick input,.quick select{font:inherit;font-size:13px;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:32px}
 svg{display:block;width:100%;height:auto;max-width:640px;margin:0 auto}
 .sym{font-family:"Segoe UI Symbol","Apple Symbols","Noto Sans Symbols","Noto Sans Symbols 2","DejaVu Sans",system-ui,sans-serif}
 .ln{fill:none;stroke:var(--line);stroke-width:1}
@@ -102,6 +106,7 @@ svg{display:block;width:100%;height:auto;max-width:640px;margin:0 auto}
 .retro .pl{fill:var(--accent)}
 .tr{fill:none;stroke:var(--ink);stroke-width:1.2;opacity:.5;stroke-linecap:round;stroke-linejoin:round}
 .earth{fill:var(--ink)}
+.fground{fill:var(--line);stroke:var(--line);stroke-width:1;opacity:.35;pointer-events:none}
 .ecl{fill:none;stroke:var(--muted);stroke-width:1.2;stroke-dasharray:2 5;opacity:.85}
 .st{fill:var(--ink);opacity:.8}
 .stl{fill:var(--ink);font-size:calc(13px * var(--lbl-scale));dominant-baseline:central;pointer-events:all;cursor:help}
@@ -119,6 +124,12 @@ svg{display:block;width:100%;height:auto;max-width:640px;margin:0 auto}
 #sky{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .tl.w{min-width:9em}
 .hint{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
+.hintd summary{cursor:pointer;color:var(--muted);font-size:13px;line-height:1;list-style:none;width:20px;height:20px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%}
+.hintd summary::-webkit-details-marker{display:none}
+.hintd summary:hover{border-color:var(--muted);color:var(--ink)}
+.hintd summary:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.hintd[open] summary{color:var(--ink);border-color:var(--ink)}
+.hintd .hint{margin-top:6px}
 .bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:30;display:flex;gap:12px;align-items:center;justify-content:space-between;max-width:480px;margin:0 auto;padding:10px 14px;background:var(--bg);color:var(--ink);border:1px solid var(--ink);border-radius:8px;font-size:13px}
 .hit{fill:transparent;pointer-events:all;cursor:help}
 .hit.on{fill:var(--ink);fill-opacity:.1}
@@ -142,7 +153,7 @@ svg{display:block;width:100%;height:auto;max-width:640px;margin:0 auto}
 #tip .lk{margin-top:8px;font-size:12px}
 #tip a{color:var(--ink)}
 
-button,select,input[type="date"],input[type="search"]{
+button,select,input[type="date"],input[type="search"],input[type="file"]{
   font:inherit;
   font-size:13px;
   color:var(--ink);
@@ -217,8 +228,13 @@ input[type="date"]{color-scheme:light dark}
 <main class="wrap">
   <header class="head">
     <h1 id="title">Space Ephemerides · Ciel vu depuis la Terre</h1>
-    <p class="date" id="dateText" aria-live="polite"></p>
-    <p class="sub" id="sub"></p>
+    <p class="date" id="dateText" aria-live="polite" role="button" tabindex="0" aria-controls="quick" aria-expanded="false" title="Modifier la date, l’heure et le lieu"></p>
+    <p class="sub" id="sub" role="button" tabindex="0" aria-controls="quick" aria-expanded="false" title="Modifier la date, l’heure et le lieu"></p>
+    <div class="quick" id="quick" hidden>
+      <input type="date" id="qDate" min="1900-01-01" max="2100-12-31" aria-label="Date">
+      <input type="time" id="qTime" step="300" aria-label="Heure locale">
+      <select id="qPlace" aria-label="Lieu"></select>
+    </div>
   </header>
 
   <div class="wheelbox">
@@ -231,11 +247,56 @@ input[type="date"]{color-scheme:light dark}
       <div class="gt"><span>Vue</span></div>
       <div class="row" id="views">
         <button type="button" data-view="sky" aria-pressed="true">Horizon</button>
+        <button type="button" data-view="face" aria-pressed="false">Face au regard</button>
         <button type="button" data-view="wheel" aria-pressed="false">Roue zodiacale</button>
       </div>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Horizon : tout le ciel sur une seule carte, zénith au centre, direction du regard en bas. Face au regard : le ciel tel que vous le voyez en regardant dans une direction, horizon en bas, zénith vers le haut, votre gauche à gauche et votre droite à droite ; glissez pour tourner la tête ou lever les yeux, pincez pour élargir ou resserrer le champ (d’environ 17° à 165°). Avec la boussole, téléphone levé devant vous, la vue suit la direction et l’inclinaison de l’appareil. C’est la vue la plus fidèle pour caler une photo ; elle s’ouvre automatiquement quand vous en importez une. En passant de l’une à l’autre de ces deux vues, ce que vous regardez reste au centre de l’écran, à la même taille ; pincez ensuite pour élargir. Roue zodiacale : positions des planètes dans le zodiaque et maisons astrologiques.</p></details>
+    </div>
+
+    <div class="grp hzg">
+      <div class="row">
+        <button type="button" id="compass" aria-pressed="false">Boussole de l’appareil</button>
+      </div>
+      <p class="hint" id="compassMsg" hidden></p>
+    </div>
+
+    <div class="grp hzg">
+      <div class="gt"><span>Caler une photo du ciel</span></div>
+      <div class="row">
+        <input type="file" id="photoFile" accept="image/*" aria-label="Importer une photo du ciel">
+        <button type="button" id="photoClear" hidden>Retirer la photo</button>
+      </div>
+      <div id="photoCtrl" hidden>
+        <div class="gt"><label for="photoOpacity">Opacité de la photo</label><span class="gv" id="photoOpacityLabel">55 %</span></div>
+        <input type="range" id="photoOpacity" min="10" max="100" step="5" value="55">
+        <div class="gt"><label for="photoMag">Magnitude limite pour ce réglage</label><span class="gv" id="photoMagLabel">≤ 2,0</span></div>
+        <input type="range" id="photoMag" min="-14" max="25" step="1" value="20">
+      </div>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Importez une photo du ciel, réglez d’abord la date, l’heure et le lieu de la prise de vue ci-dessous, puis utilisez l’orientation, le zoom et le glissement de la carte pour faire correspondre les étoiles dessinées à celles de la photo : la photo reste fixe, c’est la carte qui se déplace par-dessus elle. En présence d’une photo, le zoom et le déplacement de la carte sont libres (zoom arrière possible, déplacement même à ×1). Une photo de téléphone sans pose longue ne montre en général que les étoiles les plus brillantes ; la magnitude limite ci-dessus, propre à ce réglage, n’affecte que cette comparaison, pas celle réglée plus bas pour explorer le ciel. Superposition approximative en grand champ (l’objectif du téléphone et la projection de la carte ne déforment pas le ciel de la même façon) ; plus fiable en zoomant sur une petite portion du ciel. La vue Face au regard, qui s’ouvre à l’import, est la plus proche d’une photo : glissez pour viser, pincez pour régler le champ, tournez deux doigts pour incliner la carte comme la photo.</p></details>
     </div>
 
     <div class="grp">
+      <div class="gt"><span>Défilement du temps</span></div>
+      <div class="row">
+        <button type="button" id="play" aria-pressed="false">Lecture</button>
+        <select id="speed" aria-label="Vitesse de défilement">
+          <option value="0.041666666666666664">1 heure par seconde</option>
+          <option value="1">1 jour par seconde</option>
+          <option value="10">10 jours par seconde</option>
+          <option value="30.44" selected>1 mois par seconde</option>
+          <option value="365.25">1 an par seconde</option>
+          <option value="3652.5">10 ans par seconde</option>
+        </select>
+        <select id="trace" aria-label="Traces" hidden>
+          <option value="0">Sans traces</option>
+          <option value="30">Traces : 30 jours</option>
+          <option value="365.25" selected>Traces : 1 an</option>
+          <option value="4383">Traces : 12 ans</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grp" hidden>
       <div class="gt"><label for="place">Lieu</label></div>
       <select id="place"></select>
     </div>
@@ -262,25 +323,6 @@ input[type="date"]{color-scheme:light dark}
       </div>
     </div>
 
-    <div class="grp">
-      <div class="gt"><span>Défilement du temps</span></div>
-      <div class="row">
-        <button type="button" id="play" aria-pressed="false">Lecture</button>
-        <select id="speed" aria-label="Vitesse de défilement">
-          <option value="1">1 jour par seconde</option>
-          <option value="10">10 jours par seconde</option>
-          <option value="30.44" selected>1 mois par seconde</option>
-          <option value="365.25">1 an par seconde</option>
-          <option value="3652.5">10 ans par seconde</option>
-        </select>
-        <select id="trace" aria-label="Traces" hidden>
-          <option value="0">Sans traces</option>
-          <option value="30">Traces : 30 jours</option>
-          <option value="365.25" selected>Traces : 1 an</option>
-          <option value="4383">Traces : 12 ans</option>
-        </select>
-      </div>
-    </div>
 
     <div class="grp hzg">
       <div class="gt"><label for="conQ">Rechercher une constellation</label></div>
@@ -288,7 +330,7 @@ input[type="date"]{color-scheme:light dark}
       <ul class="conlist" id="conList"></ul>
       <label class="opt"><input type="checkbox" id="conAll"><span>Afficher toutes les constellations dont au moins une étoile respecte la magnitude limite</span></label>
       <div class="row"><button type="button" id="conClear">Tout masquer</button><span class="hint" id="conCount"></span></div>
-      <p class="hint">Les 88 constellations reconnues par l’Union astronomique internationale comptent des étoiles visibles à l’œil nu, certaines seulement sous un ciel très sombre. Cochez une constellation pour l’afficher sur la carte ; sur la carte, un clic sur une étoile ou sur un tracé la fait apparaître durablement, un double clic ou un double toucher au même endroit la fait disparaître. Touchez son nom pour régler la date et l’heure sur le moment le plus proche où elle est bien placée dans la nuit ; la carte s’oriente alors vers elle.</p>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Les 88 constellations reconnues par l’Union astronomique internationale comptent des étoiles visibles à l’œil nu, certaines seulement sous un ciel très sombre. Cochez une constellation pour l’afficher sur la carte ; sur la carte, un clic sur une étoile ou sur un tracé la fait apparaître durablement, un double clic ou un double toucher au même endroit la fait disparaître. Touchez son nom pour régler la date et l’heure sur le moment le plus proche où elle est bien placée dans la nuit ; la carte s’oriente alors vers elle.</p></details>
       <p class="hint" id="conMsg" role="status" aria-live="polite"></p>
     </div>
 
@@ -301,18 +343,20 @@ input[type="date"]{color-scheme:light dark}
         <option value="porphyry">Porphyre</option>
         <option value="none">Aucune</option>
       </select>
-      <p class="hint">Calculées pour le lieu et l’heure choisis. AS : Ascendant, MC : Milieu du Ciel, DS : Descendant, FC : Fond du Ciel. Chaque planète de la liste indique sa maison.</p>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Calculées pour le lieu et l’heure choisis. AS : Ascendant, MC : Milieu du Ciel, DS : Descendant, FC : Fond du Ciel. Chaque planète de la liste indique sa maison.</p></details>
     </div>
 
     <div class="grp hzg">
-      <div class="gt"><label for="hdg">Orientation (direction en haut de la carte)</label><span class="gv" id="hdgLabel">0° N</span></div>
-      <input type="range" id="hdg" min="0" max="359" step="1" value="0">
-      <div class="row">
-        <button type="button" id="north">Nord en haut</button>
-        <button type="button" id="compass" aria-pressed="false">Boussole de l’appareil</button>
+      <div class="gt"><label for="hdg">Direction du regard (en bas de la carte)</label><span class="gv" id="hdgLabel">180° S</span></div>
+      <input type="range" id="hdg" min="0" max="359" step="1" value="180">
+      <div class="fcg" hidden>
+        <div class="gt"><label for="faceAlt">Hauteur du regard</label><span class="gv" id="faceAltLabel">25°</span></div>
+        <input type="range" id="faceAlt" min="-30" max="89" step="1" value="25">
       </div>
-      <p class="hint" id="compassMsg" hidden></p>
-      <p class="hint">Vous pouvez aussi faire glisser la carte pour la tourner (zoom 1) ; zoomée, tournez deux doigts sur l’écran.</p>
+      <div class="row">
+        <button type="button" id="north">Regard vers le sud</button>
+      </div>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Vous pouvez aussi faire glisser la carte pour la tourner (zoom 1) ; zoomée, tournez deux doigts sur l’écran.</p></details>
     </div>
 
     <div class="grp hzg">
@@ -323,7 +367,7 @@ input[type="date"]{color-scheme:light dark}
         <button type="button" id="zoomIn" aria-label="Zoom avant">+</button>
         <button type="button" id="zoomReset">Recentrer</button>
       </div>
-      <p class="hint">Molette, pincement du pavé tactile ou de l’écran pour zoomer. Écran tactile : un doigt déplace la vue quand la carte est zoomée ; deux doigts zooment, déplacent et, en tournant, orientent la carte. Souris : Maj + glisser pour déplacer.</p>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Molette, pincement du pavé tactile ou de l’écran pour zoomer. Écran tactile : un doigt déplace la vue quand la carte est zoomée ; deux doigts zooment, déplacent et, en tournant, orientent la carte. Souris : Maj + glisser pour déplacer.</p></details>
     </div>
 
     <div class="grp">
@@ -336,12 +380,12 @@ input[type="date"]{color-scheme:light dark}
           <option value="none">Fiches : aucune</option>
         </select>
       </div>
-      <p class="hint">Survolez une constellation, une étoile, une planète, un signe ou une maison (sur la carte ou dans la liste) pour lire sa fiche ; cliquez ou touchez pour l’épingler et ouvrir les articles Wikipédia (une croix, en haut à droite de la fiche, permet de la refermer). Sur l’horizon, les planètes affichent leur mythe ; sur la roue, leur interprétation astrologique. Le bouton « Aa » règle la taille des noms d’étoiles et de constellations sur la carte horizon (petite, moyenne, grande) ; le Soleil et la Lune sont distingués des autres planètes par une teinte ambrée et le gras.</p>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Survolez une constellation, une étoile, une planète, un signe ou une maison (sur la carte ou dans la liste) pour lire sa fiche ; cliquez ou touchez pour l’épingler et ouvrir les articles Wikipédia (une croix, en haut à droite de la fiche, permet de la refermer). Sur l’horizon, les planètes affichent leur mythe ; sur la roue, leur interprétation astrologique. Le bouton « Aa » règle la taille des noms d’étoiles et de constellations sur la carte horizon (petite, moyenne, grande) ; le Soleil et la Lune sont distingués des autres planètes par une teinte ambrée et le gras.</p></details>
     </div>
     <div class="grp hzg">
       <div class="gt"><label for="magLim">Magnitude limite des étoiles</label><span class="gv" id="magLabel">≤ 2,5</span></div>
       <input type="range" id="magLim" min="-14" max="25" step="1" value="25">
-      <p class="hint">Seules les étoiles de magnitude inférieure ou égale à cette limite sont dessinées : plus la valeur est basse, plus l’étoile est brillante. La liste est complète jusqu’à 2,5 ; les étoiles plus faibles n’apparaissent qu’avec les figures.</p>
+      <details class="hintd"><summary aria-label="Aide">ⓘ</summary><p class="hint">Seules les étoiles de magnitude inférieure ou égale à cette limite sont dessinées : plus la valeur est basse, plus l’étoile est brillante. La liste est complète jusqu’à 2,5 ; les étoiles plus faibles n’apparaissent qu’avec les figures.</p></details>
       <p class="hint" id="magCount"></p>
     </div>
     <div class="grp" id="offGrp" hidden>
@@ -353,9 +397,9 @@ input[type="date"]{color-scheme:light dark}
 
   <section class="listbox">
     <ul class="list" id="list"></ul>
-    <p class="note" id="noteWheel" hidden>Zodiaque tropical ; positions géocentriques à l’heure locale et au lieu choisis, calculées à partir d’éléments orbitaux simplifiés, de 1900 à 2100 (écart de l’ordre de la minute d’arc ou moins ; détails dans « À propos et crédits »). Le symbole ℞ et la couleur signalent un mouvement rétrograde. Sur la roue, chaque planète occupe son propre cercle ; la Terre est au centre. Les maisons astrologiques dépendent du lieu et de l’heure : l’Ascendant (AS) est le degré du zodiaque qui se lève à l’est, le Milieu du Ciel (MC) celui qui culmine au sud. Le système Placidus n’est pas défini aux latitudes polaires : l’application bascule alors sur Porphyre. Survolez (ou touchez) un signe, une maison ou une planète pour lire son interprétation astrologique, résumée d’articles de Wikipédia ; l’astrologie est un système symbolique, sans validité scientifique établie.</p>
-    <p class="note" id="noteMyth">Les mythes et les interprétations sont des résumés rédigés à partir d’articles de Wikipédia ; pour plusieurs constellations anciennes, la fiche précise qu’il s’agit d’un résumé de la tradition grecque rédigé pour l’application, avec l’origine de la constellation tirée de Wikipédia (texte sous licence CC BY-SA), intégrés à la page : elle ne peut pas interroger Wikipédia en direct. Chaque fiche renvoie vers l’article d’origine. Pour les étoiles et les planètes, les liens passent par la recherche de Wikipédia, qui ouvre directement l’article lorsque son titre existe.</p>
-    <p class="note" id="noteSky">Le zénith est au centre et l’horizon en bordure. La carte se lit comme un plan posé à plat : le haut correspond à la direction du regard, la gauche et la droite à votre gauche et votre droite (par défaut, nord en haut et est à droite). Le bouton Boussole utilise les capteurs de l’appareil (position portrait, appareil à plat ou dressé) : il indique le nord magnétique, sans correction de déclinaison, et peut être indisponible selon le navigateur ou l’intégration de la page. L’heure est celle du lieu, heure d’été comprise ; le défilement du temps fait avancer la date à heure constante. Le trait pointillé est l’écliptique, découpé en constellations zodiacales par de petits traits (limites de l’Union astronomique internationale ; treize avec Ophiuchus), dont les noms sont inscrits à côté. Les étoiles affichées dépendent de la magnitude limite (liste complète jusqu’à la magnitude 2,5) ; les constellations zodiacales, ainsi qu’Orion, Cassiopée, les Pléiades, la Grande Ourse et la Petite Ourse, sont reliées par des traits schématiques entre leurs principales étoiles (bouton Figures) ; les autres constellations s’affichent depuis la recherche. La réfraction atmosphérique est ignorée ; la parallaxe de la Lune n’est corrigée qu’en hauteur.</p>
+    <details class="hintd note" id="noteWheel" hidden><summary aria-label="Aide">ⓘ</summary><p class="hint">Zodiaque tropical ; positions géocentriques à l’heure locale et au lieu choisis, calculées à partir d’éléments orbitaux simplifiés, de 1900 à 2100 (écart de l’ordre de la minute d’arc ou moins ; détails dans « À propos et crédits »). Le symbole ℞ et la couleur signalent un mouvement rétrograde. Sur la roue, chaque planète occupe son propre cercle ; la Terre est au centre. Les maisons astrologiques dépendent du lieu et de l’heure : l’Ascendant (AS) est le degré du zodiaque qui se lève à l’est, le Milieu du Ciel (MC) celui qui culmine au sud. Le système Placidus n’est pas défini aux latitudes polaires : l’application bascule alors sur Porphyre. Survolez (ou touchez) un signe, une maison ou une planète pour lire son interprétation astrologique, résumée d’articles de Wikipédia ; l’astrologie est un système symbolique, sans validité scientifique établie. La roue tourne pour garder le Milieu du Ciel en haut lorsqu’un système de maisons est choisi ; sans maisons, le Bélier reste à gauche.</p></details>
+    <details class="hintd note" id="noteMyth"><summary aria-label="Aide">ⓘ</summary><p class="hint">Les mythes et les interprétations sont des résumés rédigés à partir d’articles de Wikipédia ; pour plusieurs constellations anciennes, la fiche précise qu’il s’agit d’un résumé de la tradition grecque rédigé pour l’application, avec l’origine de la constellation tirée de Wikipédia (texte sous licence CC BY-SA), intégrés à la page : elle ne peut pas interroger Wikipédia en direct. Chaque fiche renvoie vers l’article d’origine. Pour les étoiles et les planètes, les liens passent par la recherche de Wikipédia, qui ouvre directement l’article lorsque son titre existe.</p></details>
+    <details class="hintd note" id="noteSky"><summary aria-label="Aide">ⓘ</summary><p class="hint">Le zénith est au centre et l’horizon en bordure. La direction du regard est en bas de la carte (petit triangle) : la moitié inférieure se lit comme une photo prise face à cette direction, horizon en bas et zénith vers le centre ; le ciel situé dans votre dos apparaît en haut, retourné. Par défaut, regard vers le sud : nord en haut, est à gauche, ouest à droite, comme sur une carte du ciel classique. Le bouton Boussole utilise les capteurs de l’appareil (position portrait, appareil à plat ou dressé) : il indique le nord magnétique, sans correction de déclinaison, et peut être indisponible selon le navigateur ou l’intégration de la page. L’heure est celle du lieu, heure d’été comprise ; le défilement du temps fait avancer la date à heure constante, sauf à la vitesse d’une heure par seconde, où c’est l’heure qui avance. Le trait pointillé est l’écliptique, découpé en constellations zodiacales par de petits traits (limites de l’Union astronomique internationale ; treize avec Ophiuchus), dont les noms sont inscrits à côté. Les étoiles affichées dépendent de la magnitude limite (liste complète jusqu’à la magnitude 2,5) ; les constellations zodiacales, ainsi qu’Orion, Cassiopée, les Pléiades, la Grande Ourse et la Petite Ourse, sont reliées par des traits schématiques entre leurs principales étoiles (bouton Figures) ; les autres constellations s’affichent depuis la recherche. La réfraction atmosphérique est ignorée ; la parallaxe de la Lune n’est corrigée qu’en hauteur.</p></details>
     <details class="about" id="about">
       <summary>À propos et crédits</summary>
       <p><strong>À propos.</strong> Space Ephemerides est une carte du ciel vue depuis la Terre : positions du Soleil, de la Lune et des planètes, étoiles repères, constellations et leurs mythes. Projet personnel, non professionnel. Tous les calculs sont faits sur votre appareil.</p>
@@ -954,11 +998,15 @@ function houseOf(lon, cusps) {
     view: 'sky',
     place: 0,
     minutes: 22 * 60,
-    heading: 0,
+    heading: 180,
+    faceAlt: 25,
+    faceRoll: 0,
     compass: false,
     figures: true,
     houses: 'placidus',
     magLimit: 2.5,
+    photoOn: false,
+    photoMag: 2.0,
     hoverCon: -1,
     conShow: new Set(),
     conAll: false,
@@ -1238,11 +1286,57 @@ function houseOf(lon, cusps) {
   /* ---------- Vue de l'horizon ---------- */
   const sky = document.getElementById('sky');
   const R = 290;
-  const proj = (alt, az) => {
-    const r = (90 - alt) / 90 * R * state.zoom, a = (az - state.heading) * RAD;
+  const projDome = (alt, az) => {
+    /* La carte représente le ciel vu en levant la tête depuis le sol (comme une photo), pas vu d'au-dessus comme
+       une carte terrestre : à cap égal, l'est et l'ouest sont donc inversés par rapport à une simple rotation
+       d'azimut (d'où « heading - az » et non « az - heading »). La direction du regard
+       (state.heading) est placée en bas de la carte, comme l'horizon sur une photo prise face à elle : d'où le + 180. */
+    const r = (90 - alt) / 90 * R * state.zoom, a = ((state.morph ? state.morph.dh : state.heading) + 180 - az) * RAD;
     return [C + state.panX + r * Math.sin(a), C + state.panY - r * Math.cos(a)];
   };
+  /* Vue « face au regard » : projection stéréographique centrée sur la direction regardée (cap state.heading,
+     hauteur state.faceAlt), haut de l'écran vers le zénith, gauche et droite comme pour l'observateur. Elle conserve
+     la forme des constellations et ressemble à une photo prise dans cette direction. Champ : 2 × 50° / zoom. */
+  let faceK = 1, faceC = [0, 1, 0], faceU = [0, 0, 1], faceRt = [1, 0, 0];
+  function setupFace(z) {
+    const a0 = state.faceAlt * RAD, z0 = state.heading * RAD;
+    faceC = [Math.cos(a0) * Math.sin(z0), Math.cos(a0) * Math.cos(z0), Math.sin(a0)];
+    const u = [-faceC[2] * faceC[0], -faceC[2] * faceC[1], 1 - faceC[2] * faceC[2]], n = Math.hypot(u[0], u[1], u[2]);
+    faceU = [u[0] / n, u[1] / n, u[2] / n];
+    faceRt = [faceC[1] * faceU[2] - faceC[2] * faceU[1], faceC[2] * faceU[0] - faceC[0] * faceU[2], faceC[0] * faceU[1] - faceC[1] * faceU[0]];
+    faceK = 300 / (2 * Math.tan(50 / (z || state.zoom) / 2 * RAD));
+  }
+  const projFace = (alt, az) => {
+    const ca = Math.cos(alt * RAD), s = [ca * Math.sin(az * RAD), ca * Math.cos(az * RAD), Math.sin(alt * RAD)];
+    const d = s[0] * faceC[0] + s[1] * faceC[1] + s[2] * faceC[2];
+    if (d < -0.2) return null;
+    const x = 2 * faceK * (s[0] * faceRt[0] + s[1] * faceRt[1] + s[2] * faceRt[2]) / (1 + d);
+    const y = -2 * faceK * (s[0] * faceU[0] + s[1] * faceU[1] + s[2] * faceU[2]) / (1 + d);
+    const cr = cs(state.faceRoll), sr = sn(state.faceRoll), X = x * cr - y * sr, Y = x * sr + y * cr;
+    if (Math.abs(X) > 3000 || Math.abs(Y) > 3000) return null;
+    return [C + X, C + Y];
+  };
+  /* Pendant le passage d'une vue à l'autre, chaque point glisse de sa position « face » à sa position « horizon » */
+  const proj = (alt, az) => {
+    if (state.morph) {
+      const a = projFace(alt, az), b = projDome(alt, az), t = state.morph.t;
+      if (a && b) return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+      return t < 0.5 ? a : b;
+    }
+    return state.view === 'face' ? projFace(alt, az) : projDome(alt, az);
+  };
 
+  /* Photo du ciel à caler manuellement : image fixe sous la carte, cadrée dans le disque de l'horizon.
+     C'est la carte (étoiles, figures) qui se déplace par-dessus elle via l'orientation, le zoom et le glissement déjà en place. */
+  const photoDefs = make(sky, 'defs', {});
+  const photoClip = make(sky, 'clipPath', { id: 'photoClip' }, photoDefs);
+  make(sky, 'circle', { cx: C, cy: C, r: R }, photoClip);
+  const photoImg = make(sky, 'image', { x: C - R, y: C - R, width: 2 * R, height: 2 * R, preserveAspectRatio: 'xMidYMid meet', 'clip-path': 'url(#photoClip)', opacity: '0.55', display: 'none' });
+  photoImg.style.pointerEvents = 'none';
+
+  const faceG = make(sky, 'g', { display: 'none' });
+  const faceGround = make(sky, 'path', { d: '', class: 'fground' }, faceG);
+  const faceHz = make(sky, 'path', { d: '', class: 'ln' }, faceG);
   const hCirc = make(sky, 'circle', { cx: C, cy: C, r: R, class: 'ln' });
   const rA = make(sky, 'circle', { cx: C, cy: C, r: R * 2 / 3, class: 'ring' });
   const rB = make(sky, 'circle', { cx: C, cy: C, r: R / 3, class: 'ring' });
@@ -1252,7 +1346,7 @@ function houseOf(lon, cusps) {
     t.textContent = c[0];
     return { t: t, az: c[1] };
   });
-  make(sky, 'path', { d: 'M' + (C - 7) + ' ' + (C - R + 16) + 'L' + (C + 7) + ' ' + (C - R + 16) + 'L' + C + ' ' + (C - R + 4) + 'Z', class: 'earth', opacity: '0.6' });
+  const earthMark = make(sky, 'path', { d: 'M' + (C - 7) + ' ' + (C + R - 16) + 'L' + (C + 7) + ' ' + (C + R - 16) + 'L' + C + ' ' + (C + R - 4) + 'Z', class: 'earth', opacity: '0.6' });
 
   /* Petite boussole en haut à droite, utile lorsque la vue est zoomée */
   const miniG = make(sky, 'g', { display: 'none' });
@@ -1261,21 +1355,66 @@ function houseOf(lon, cusps) {
   miniN.textContent = 'N';
 
   function updateFrame() {
+    if (state.morph) {
+      setupFace(state.morph.fz);
+      [hCirc, rA, rB, rose, earthMark, faceG, miniG].forEach(e => e.setAttribute('display', 'none'));
+      cardinals.forEach(c => c.t.setAttribute('display', 'none'));
+      return;
+    }
+    const face = state.view === 'face';
+    [hCirc, rA, rB, rose, earthMark].forEach(e => e.setAttribute('display', face ? 'none' : 'inline'));
+    faceG.setAttribute('display', face ? 'inline' : 'none');
+    if (face) {
+      photoImg.setAttribute('x', 0); photoImg.setAttribute('y', 0); photoImg.setAttribute('width', 640); photoImg.setAttribute('height', 640);
+      photoImg.removeAttribute('clip-path');
+    } else {
+      photoImg.setAttribute('x', C - R); photoImg.setAttribute('y', C - R); photoImg.setAttribute('width', 2 * R); photoImg.setAttribute('height', 2 * R);
+      photoImg.setAttribute('clip-path', 'url(#photoClip)');
+    }
+    if (face) {
+      setupFace();
+      miniG.setAttribute('display', 'none');
+      let d = '', pen = false;
+      const hz = [];
+      for (let z = -180; z <= 180; z += 2) {
+        const q = projFace(0, state.heading + z);
+        if (q) { d += (pen ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]); pen = true; hz.push(q); } else pen = false;
+      }
+      faceHz.setAttribute('d', d);
+      let g = '';
+      const levels = [0, -10, -25, -45, -70, -89];
+      for (let li = 0; li < levels.length - 1; li++) {
+        for (let z = -180; z < 180; z += 4) {
+          const z0 = state.heading + z, z1 = z0 + 4;
+          const a = projFace(levels[li], z0), b = projFace(levels[li], z1), c2 = projFace(levels[li + 1], z1), d2 = projFace(levels[li + 1], z0);
+          if (a && b && c2 && d2) g += 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'L' + f1(b[0]) + ' ' + f1(b[1]) + 'L' + f1(c2[0]) + ' ' + f1(c2[1]) + 'L' + f1(d2[0]) + ' ' + f1(d2[1]) + 'Z';
+        }
+      }
+      faceGround.setAttribute('d', g);
+      cardinals.forEach(c => {
+        const q = projFace(0, c.az);
+        const ok = !!q && q[0] >= 8 && q[0] <= 632 && q[1] + 18 >= 10 && q[1] + 18 <= 630;
+        if (ok) { c.t.setAttribute('x', f1(q[0])); c.t.setAttribute('y', f1(q[1] + 18)); }
+        c.t.setAttribute('display', ok ? 'inline' : 'none');
+      });
+      return;
+    }
     const k = state.zoom, cx = C + state.panX, cy = C + state.panY, Rk = R * k;
+    earthMark.setAttribute('transform', 'translate(' + f1(state.panX) + ' ' + f1(state.panY + R * (k - 1)) + ')');
     hCirc.setAttribute('cx', f1(cx)); hCirc.setAttribute('cy', f1(cy)); hCirc.setAttribute('r', f1(Rk));
     rA.setAttribute('cx', f1(cx)); rA.setAttribute('cy', f1(cy)); rA.setAttribute('r', f1(Rk * 2 / 3));
     rB.setAttribute('cx', f1(cx)); rB.setAttribute('cy', f1(cy)); rB.setAttribute('r', f1(Rk / 3));
     rose.setAttribute('d', 'M' + f1(cx - Rk) + ' ' + f1(cy) + 'L' + f1(cx + Rk) + ' ' + f1(cy) + 'M' + f1(cx) + ' ' + f1(cy - Rk) + 'L' + f1(cx) + ' ' + f1(cy + Rk));
-    rose.setAttribute('transform', 'rotate(' + f1(-state.heading) + ' ' + f1(cx) + ' ' + f1(cy) + ')');
+    rose.setAttribute('transform', 'rotate(' + f1(state.heading + 180) + ' ' + f1(cx) + ' ' + f1(cy) + ')');
     cardinals.forEach(c => {
-      const a = (c.az - state.heading) * RAD;
+      const a = (state.heading + 180 - c.az) * RAD;
       const x = cx + (Rk + 17) * Math.sin(a), y = cy - (Rk + 17) * Math.cos(a);
       const ok = x >= 8 && x <= 632 && y >= 10 && y <= 630;
       c.t.setAttribute('x', f1(x));
       c.t.setAttribute('y', f1(y));
       c.t.setAttribute('display', ok ? 'inline' : 'none');
     });
-    const a0 = -state.heading * RAD;
+    const a0 = (state.heading + 180) * RAD;
     miniN.setAttribute('x', f1(604 + 9 * Math.sin(a0)));
     miniN.setAttribute('y', f1(38 - 9 * Math.cos(a0)));
     miniG.setAttribute('display', k > 1.05 ? 'inline' : 'none');
@@ -1490,6 +1629,8 @@ function houseOf(lon, cusps) {
     const hd = Math.round(state.heading) % 360;
     hdgLabel.textContent = hd + '° ' + cp(state.heading);
     hdg.value = hd;
+    document.getElementById('faceAlt').value = Math.round(state.faceAlt);
+    document.getElementById('faceAltLabel').textContent = Math.round(state.faceAlt) + '°';
     zoomLabel.textContent = '×' + state.zoom.toFixed(1).replace('.', ',');
     zoomSlider.value = Math.round(state.zoom * 100);
 
@@ -1501,8 +1642,8 @@ function houseOf(lon, cusps) {
       if (i === 0) sunAlt = h.alt;
       if (h.alt >= 0) {
         const p = proj(h.alt, h.az);
-        skyGroups[i].setAttribute('transform', 'translate(' + f1(p[0]) + ' ' + f1(p[1]) + ')');
-        skyGroups[i].setAttribute('display', 'inline');
+        if (p) skyGroups[i].setAttribute('transform', 'translate(' + f1(p[0]) + ' ' + f1(p[1]) + ')');
+        skyGroups[i].setAttribute('display', p ? 'inline' : 'none');
         rows[i].v.textContent = Math.round(h.alt) + '° · ' + cp(h.az) + ' ' + Math.round(h.az) + '°';
       } else {
         skyGroups[i].setAttribute('display', 'none');
@@ -1528,7 +1669,9 @@ function houseOf(lon, cusps) {
     const persist = ALLFIGS.map((f, fi) => figPersist(fi));
     const conOnFn = ci => ci >= 0 && conFigs[ci].some(fi => persist[fi]);
     const labelMax = Math.min(COMPLETE, 1.5 + 0.7 * Math.log2(Math.max(1, state.zoom)));
-    const labelOn = (mag, name) => name === 'Polaris' || (mag <= COMPLETE && mag <= state.magLimit && mag <= labelMax);
+    /* En calage photo, la magnitude limite dédiée à ce réglage remplace celle du curseur général */
+    const magLimNow = state.photoOn ? state.photoMag : state.magLimit;
+    const labelOn = (mag, name) => name === 'Polaris' || (mag <= COMPLETE && mag <= magLimNow && mag <= labelMax);
     /* survol d'une étoile : toutes les étoiles de sa constellation apparaissent, avec son tracé s'il existe */
     const hc = state.hoverCon;
     const hoverFigs = new Set();
@@ -1547,7 +1690,7 @@ function houseOf(lon, cusps) {
     let nList = 0, nUp = 0;
     STARS.forEach((s, i) => {
       const sd = starDots[i];
-      const base = s.mag <= COMPLETE ? s.mag <= state.magLimit : conOnFn(conOfStar(s.name)), mate = isMate(s.name);
+      const base = s.mag <= COMPLETE ? s.mag <= magLimNow : conOnFn(conOfStar(s.name)), mate = isMate(s.name);
       if (base && s.mag <= COMPLETE) nList++;
       let p = null;
       if (base || mate) {
@@ -1595,7 +1738,7 @@ function houseOf(lon, cusps) {
       f.s.forEach((st, si) => {
         const fd = figDots[fi][si];
         if (!fd) return;
-        const base = st.mag <= COMPLETE ? st.mag <= state.magLimit : on, mate = figHover || isMate(st.name);
+        const base = st.mag <= COMPLETE ? st.mag <= magLimNow : on, mate = figHover || isMate(st.name);
         if (base && st.mag <= COMPLETE) nList++;
         const p = (base || mate) ? posAll[si] : null;
         placeHit(fd.hit, p, !!p);
@@ -1638,8 +1781,8 @@ function houseOf(lon, cusps) {
     let pen = false;
     for (let lon = 0; lon <= 360; lon += 3) {
       const h = horiz(lon, 0, all.obl, lst, phi);
-      if (h.alt >= 0) {
-        const p = proj(h.alt, h.az);
+      const p = h.alt >= 0 ? proj(h.alt, h.az) : null;
+      if (p) {
         d += (pen ? 'L' : 'M') + f1(p[0]) + ' ' + f1(p[1]);
         pen = true;
       } else {
@@ -1659,8 +1802,8 @@ function houseOf(lon, cusps) {
       for (let k = 0; k <= steps; k++) {
         const lo = s0 + (s1 - s0) * k / steps;
         const hh = horiz(lo, 0, all.obl, lst, phi);
-        if (hh.alt >= 0) {
-          const q = proj(hh.alt, hh.az);
+        const q = hh.alt >= 0 ? proj(hh.alt, hh.az) : null;
+        if (q) {
           de += (pen2 ? 'L' : 'M') + f1(q[0]) + ' ' + f1(q[1]);
           pen2 = true;
           if (inView(q)) vis.push(lo);
@@ -1672,7 +1815,7 @@ function houseOf(lon, cusps) {
       const h1 = horiz(s0, -5, all.obl, lst, phi), h2 = horiz(s0, 5, all.obl, lst, phi);
       if (h1.alt >= 0 && h2.alt >= 0) {
         const a = proj(h1.alt, h1.az), b = proj(h2.alt, h2.az);
-        dc += 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'L' + f1(b[0]) + ' ' + f1(b[1]);
+        if (a && b) dc += 'M' + f1(a[0]) + ' ' + f1(a[1]) + 'L' + f1(b[0]) + ' ' + f1(b[1]);
       }
       if (vis.length) {
         /* le nom se place au milieu de la partie visible de la constellation, juste au nord de l'écliptique */
@@ -1681,11 +1824,10 @@ function houseOf(lon, cusps) {
         let p = hm.alt >= 0 ? proj(hm.alt, hm.az) : null;
         if (!p || !inView(p)) {
           hm = horiz(lm, 0, all.obl, lst, phi);
-          p = proj(hm.alt, hm.az);
+          p = hm.alt >= 0 ? proj(hm.alt, hm.az) : null;
         }
-        lab.setAttribute('x', f1(p[0]));
-        lab.setAttribute('y', f1(p[1]));
-        lab.setAttribute('display', 'inline');
+        if (p) { lab.setAttribute('x', f1(p[0])); lab.setAttribute('y', f1(p[1])); }
+        lab.setAttribute('display', p ? 'inline' : 'none');
       } else {
         lab.setAttribute('display', 'none');
       }
@@ -1703,28 +1845,79 @@ function houseOf(lon, cusps) {
     dateInput.value = iso(dt);
     slider.value = Math.round(state.jd - JD_MIN);
     if (typeof updateConStatus === 'function' && state.view !== 'wheel') updateConStatus();
+    if (typeof syncQuick === 'function') syncQuick();
   }
 
+  /* Passage entre « Face au regard » et « Horizon » : même direction, même taille apparente, et le point regardé
+     reste au centre de l'écran ; la transition fait glisser chaque astre d'une projection à l'autre. */
+  let lastFace = { zoom: 1, alt: 25 };
+  function prepareSwitch(from, v) {
+    if (from === 'face' && v === 'sky') {
+      const fz = state.zoom;
+      setupFace(fz);
+      lastFace = { zoom: fz, alt: state.faceAlt };
+      state.zoom = Math.max(zoomMin(), Math.min(6, faceK * Math.PI / (2 * R)));
+      state.panX = 0;
+      state.panY = -(90 - state.faceAlt) / 90 * R * state.zoom;
+      clampPan();
+      return { fz: fz, dh: state.heading, t0: 0, t1: 1, end: null };
+    }
+    if (from === 'sky' && v === 'face') {
+      const zd = state.zoom, vx = -state.panX, vy = -state.panY, r = Math.hypot(vx, vy), dh = state.heading;
+      let alt = lastFace.alt, az = dh, zf = lastFace.zoom;
+      if (r >= 2 || zd > 1.05) {
+        alt = 90 - r / (R * zd) * 90;
+        if (r >= 2) az = rev(dh + 180 - Math.atan2(vx, -vy) / RAD);
+        const half = 2 * Math.atan(300 / (2 * zd * 2 * R / Math.PI)) / RAD;
+        zf = Math.max(0.6, Math.min(6, 50 / half));
+      }
+      state.heading = az;
+      state.faceAlt = Math.max(-30, Math.min(89, alt));
+      return { fz: zf, dh: dh, t0: 1, t1: 0, end: () => { state.zoom = zf; state.panX = 0; state.panY = 0; } };
+    }
+    state.panX = 0; state.panY = 0;
+    if (state.zoom < zoomMin()) state.zoom = 1;
+    return null;
+  }
+  function startMorph(m) {
+    const finish = () => { state.morph = null; if (m.end) m.end(); syncZoomMin(); render(); };
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) { finish(); return; }
+    state.morph = { fz: m.fz, dh: m.dh, t: m.t0 };
+    const t0 = performance.now(), D = 350;
+    const step = now => {
+      const u = Math.min(1, (now - t0) / D), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      if (!state.morph) return;
+      state.morph.t = m.t0 + (m.t1 - m.t0) * e;
+      if (u < 1) { render(); requestAnimationFrame(step); } else finish();
+    };
+    render();
+    requestAnimationFrame(step);
+  }
   function setView(v) {
     unpin();
     hideTip();
+    if (state.morph) { state.morph = null; }
+    const from = state.view;
     state.view = v;
     const isWheel = v === 'wheel';
     wheel.toggleAttribute('hidden', !isWheel);
     sky.toggleAttribute('hidden', isWheel);
     document.querySelectorAll('.hzg').forEach(el => { el.hidden = isWheel; });
     document.querySelectorAll('.whg').forEach(el => { el.hidden = !isWheel; });
+    document.querySelectorAll('.fcg').forEach(el => { el.hidden = v !== 'face'; });
+    const morph = prepareSwitch(from, v);
+    syncZoomMin();
     document.getElementById('trace').hidden = !isWheel;
     document.getElementById('noteWheel').hidden = !isWheel;
     document.getElementById('noteSky').hidden = isWheel;
     document.getElementById('noteMyth').hidden = isWheel;
     sub.hidden = false;
     if (isWheel && state.compass) compassOff();
-    title.textContent = 'Space Ephemerides · ' + (isWheel ? 'Roue zodiacale' : 'Ciel vu depuis la Terre');
+    title.textContent = 'Space Ephemerides · ' + (isWheel ? 'Roue zodiacale' : v === 'face' ? 'Face au regard' : 'Ciel vu depuis la Terre');
     document.querySelectorAll('#views button').forEach(b => {
       b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false');
     });
-    render();
+    if (morph) startMorph(morph); else render();
   }
 
   /* ---------- Commandes ---------- */
@@ -1755,6 +1948,59 @@ function houseOf(lon, cusps) {
   placeSel.addEventListener('change', () => { state.place = Number(placeSel.value); render(); });
   document.getElementById('housesSel').addEventListener('change', e => { state.houses = e.target.value; render(); });
   magLim.addEventListener('input', () => { state.magLimit = Number(magLim.value) / 10; magLabel.textContent = '≤ ' + numFr(state.magLimit.toFixed(1)); render(); });
+
+  /* Calage d'une photo du ciel : import, opacité, magnitude limite dédiée, retrait */
+  const photoFile = document.getElementById('photoFile');
+  const photoClearBtn = document.getElementById('photoClear');
+  const photoCtrl = document.getElementById('photoCtrl');
+  const photoOpacity = document.getElementById('photoOpacity');
+  const photoOpacityLabel = document.getElementById('photoOpacityLabel');
+  const photoMag = document.getElementById('photoMag');
+  const photoMagLabel = document.getElementById('photoMagLabel');
+  let photoURL = null;
+  photoFile.addEventListener('change', () => {
+    const f = photoFile.files && photoFile.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (photoURL) URL.revokeObjectURL(photoURL);
+      photoURL = null;
+      photoImg.setAttributeNS('http://www.w3.org/1999/xlink', 'href', reader.result);
+      photoImg.setAttribute('href', reader.result);
+      photoImg.removeAttribute('display');
+      state.photoOn = true;
+      if (state.compass) compassOff();
+      if (state.view === 'sky') setView('face');
+      syncZoomMin();
+      photoClearBtn.hidden = false;
+      photoCtrl.hidden = false;
+      render();
+    };
+    reader.readAsDataURL(f);
+  });
+  photoClearBtn.addEventListener('click', () => {
+    photoImg.setAttribute('display', 'none');
+    photoImg.removeAttribute('href');
+    photoImg.removeAttributeNS('http://www.w3.org/1999/xlink', 'href');
+    photoFile.value = '';
+    state.photoOn = false;
+    syncZoomMin();
+    state.faceRoll = 0;
+    if (state.zoom < zoomMin()) { state.zoom = 1; state.panX = 0; state.panY = 0; }
+    photoClearBtn.hidden = true;
+    photoCtrl.hidden = true;
+    render();
+  });
+  photoOpacity.addEventListener('input', () => {
+    const v = Number(photoOpacity.value) / 100;
+    photoImg.setAttribute('opacity', v);
+    photoOpacityLabel.textContent = Math.round(v * 100) + ' %';
+  });
+  photoMag.addEventListener('input', () => {
+    state.photoMag = Number(photoMag.value) / 10;
+    photoMagLabel.textContent = '≤ ' + numFr(state.photoMag.toFixed(1));
+    render();
+  });
   timeSlider.addEventListener('input', () => {
     state.minutes = Number(timeSlider.value);
     render();
@@ -1766,7 +2012,8 @@ function houseOf(lon, cusps) {
     render();
   }
   hdg.addEventListener('input', () => setHeading(Number(hdg.value)));
-  northBtn.addEventListener('click', () => setHeading(0));
+  document.getElementById('faceAlt').addEventListener('input', e => { if (state.compass) compassOff(); state.faceAlt = Number(e.target.value); render(); });
+  northBtn.addEventListener('click', () => setHeading(180));
 
   const toSvg = (x, y) => {
     const r = sky.getBoundingClientRect();
@@ -1774,13 +2021,19 @@ function houseOf(lon, cusps) {
     return [(x - r.left) * k, (y - r.top) * k];
   };
   function clampPan() {
-    const m = Math.max(0, state.zoom - 1) * R;
+    /* En calage photo, la photo reste de taille fixe alors que la carte s'agrandit avec le zoom : à aucun zoom la
+       limite ne doit empêcher d'amener n'importe quel point de la carte sur la photo, donc aucune borne n'est posée. */
+    if (state.photoOn) return;
+    const m = R * state.zoom;
     state.panX = Math.max(-m, Math.min(m, state.panX));
     state.panY = Math.max(-m, Math.min(m, state.panY));
   }
   /* Zoom autour d'un point de l'écran (par défaut le centre de la carte) */
+  function zoomMin() { return state.view === 'face' ? 0.6 : state.photoOn ? 0.3 : 1; }
+  function syncZoomMin() { zoomSlider.min = String(Math.round(zoomMin() * 100)); }
   function setZoom(k2, sx, sy) {
-    k2 = Math.max(1, Math.min(6, k2));
+    k2 = Math.max(zoomMin(), Math.min(6, k2));
+    if (state.view === 'face') { state.zoom = k2; render(); return; }
     if (sx === undefined) { sx = C; sy = C; }
     const f = k2 / state.zoom;
     state.panX = (sx - C) - f * (sx - C - state.panX);
@@ -1793,7 +2046,7 @@ function houseOf(lon, cusps) {
   document.getElementById('zoomIn').addEventListener('click', () => setZoom(state.zoom * 1.25));
   document.getElementById('zoomOut').addEventListener('click', () => setZoom(state.zoom / 1.25));
   document.getElementById('zoomReset').addEventListener('click', () => {
-    state.zoom = 1; state.panX = 0; state.panY = 0;
+    state.zoom = 1; state.panX = 0; state.panY = 0; state.faceRoll = 0;
     render();
   });
 
@@ -1837,6 +2090,7 @@ function houseOf(lon, cusps) {
     pinch = {
       d0: Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]) || 1,
       h0: state.heading,
+      r0: state.faceRoll,
       prevAng: Math.atan2(a[1][1] - a[0][1], a[1][0] - a[0][0]) / RAD,
       acc: 0,
       k0: state.zoom,
@@ -1847,12 +2101,16 @@ function houseOf(lon, cusps) {
     pts.forEach((v, id) => capture(id));
   }
   sky.addEventListener('pointerdown', e => {
+    if (state.morph) return;
     pts.set(e.pointerId, [e.clientX, e.clientY]);
     if (pts.size === 2) { startPinch(); return; }
     if (pts.size > 2 || pinchLock) return;
-    if (e.pointerType === 'mouse' && (e.shiftKey || e.button === 1)) {
+    if (state.view === 'face') {
+      if (state.compass) compassOff();
+      drag = { mode: 'look', x: e.clientX, y: e.clientY, h: state.heading, a: state.faceAlt, id: e.pointerId, moved: false };
+    } else if (e.pointerType === 'mouse' && (e.shiftKey || e.button === 1)) {
       drag = { mode: 'pan', x: e.clientX, y: e.clientY, px: state.panX, py: state.panY, id: e.pointerId, moved: false };
-    } else if (e.pointerType !== 'mouse' && state.zoom > 1.05) {
+    } else if (e.pointerType !== 'mouse' && (state.zoom > 1.05 || state.photoOn)) {
       drag = { mode: 'pan', x: e.clientX, y: e.clientY, px: state.panX, py: state.panY, id: e.pointerId, moved: false };
     } else if (!state.compass) {
       drag = { mode: 'rot', phi: phiOf(e), h: state.heading, x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
@@ -1872,12 +2130,19 @@ function houseOf(lon, cusps) {
       pinch.prevAng = ang;
       const DEAD = 8;
       const beta = (!state.compass && Math.abs(pinch.acc) > DEAD) ? pinch.acc - Math.sign(pinch.acc) * DEAD : 0;
+      if (state.view === 'face') {
+        /* vue face : deux doigts règlent le champ ; en calage photo, leur rotation incline aussi la vue */
+        state.zoom = Math.max(zoomMin(), Math.min(6, pinch.k0 * d / pinch.d0));
+        if (state.photoOn) state.faceRoll = pinch.r0 + beta;
+        render();
+        return;
+      }
       /* le point de la carte qui était sous le milieu des doigts y reste, après mise à l'échelle et rotation */
       const v0x = pinch.mid0[0] - (C + pinch.px), v0y = pinch.mid0[1] - (C + pinch.py);
       const cb = cs(beta), sb = sn(beta);
       state.panX = m[0] - f * (cb * v0x - sb * v0y) - C;
       state.panY = m[1] - f * (sb * v0x + cb * v0y) - C;
-      state.heading = rev(pinch.h0 - beta);
+      state.heading = rev(pinch.h0 + beta);
       state.zoom = k2;
       clampPan();
       render();
@@ -1891,14 +2156,22 @@ function houseOf(lon, cusps) {
       capture(drag.id);
       hideTip();
     }
-    if (drag.mode === 'pan') {
+    if (drag.mode === 'look') {
+      /* glisser déplace le ciel sous le doigt : le regard tourne en sens inverse */
+      const k = 640 / sky.getBoundingClientRect().width;
+      const dx = (e.clientX - drag.x) * k, dy = (e.clientY - drag.y) * k, cr = cs(state.faceRoll), sr = sn(state.faceRoll);
+      const ux = dx * cr + dy * sr, uy = -dx * sr + dy * cr;
+      state.faceAlt = Math.max(-30, Math.min(89, drag.a + uy / faceK / RAD));
+      state.heading = rev(drag.h - ux / faceK / RAD / Math.max(0.25, cs(state.faceAlt)));
+      render();
+    } else if (drag.mode === 'pan') {
       const k = 640 / sky.getBoundingClientRect().width;
       state.panX = drag.px + (e.clientX - drag.x) * k;
       state.panY = drag.py + (e.clientY - drag.y) * k;
       clampPan();
       render();
     } else {
-      setHeading(drag.h + drag.phi - phiOf(e));
+      setHeading(drag.h - drag.phi + phiOf(e));
     }
   });
   const endPtr = e => {
@@ -1932,10 +2205,13 @@ function houseOf(lon, cusps) {
     if (!gotSignal) {
       gotSignal = true;
       clearTimeout(compassTimer);
-      compassMsg.textContent = 'Boussole active : le haut de la carte suit la direction de l’appareil.';
+      compassMsg.textContent = 'Boussole active : le bas de la carte suit la direction visée par l’appareil (téléphone levé vers le ciel, l’horizon visé apparaît en bas).';
     }
     smooth = smooth === null ? h : rev(smooth + 0.25 * diff(h, smooth));
     state.heading = smooth;
+    if (state.view === 'face' && typeof e.beta === 'number' && e.beta > 75) {
+      state.faceAlt += 0.25 * (Math.max(-30, Math.min(89, e.beta - 90)) - state.faceAlt);
+    }
     if (!rafPending) {
       rafPending = true;
       requestAnimationFrame(() => { rafPending = false; render(); });
@@ -1990,6 +2266,37 @@ function houseOf(lon, cusps) {
 
   slider.addEventListener('input', () => setJD(JD_MIN + Number(slider.value)));
 
+  /* Réglage rapide de la date, de l'heure et du lieu en touchant l'en-tête */
+  const quick = document.getElementById('quick'), qDate = document.getElementById('qDate'), qTime = document.getElementById('qTime'), qPlace = document.getElementById('qPlace');
+  const heads = [document.getElementById('dateText'), document.getElementById('sub')];
+  function syncQuick() {
+    const q = document.getElementById('quick');
+    if (!q || q.hidden) return;
+    document.getElementById('qDate').value = dateInput.value;
+    document.getElementById('qTime').value = hhmm(state.minutes);
+    document.getElementById('qPlace').value = String(state.place);
+  }
+  function toggleQuick() {
+    quick.hidden = !quick.hidden;
+    heads.forEach(h => h.setAttribute('aria-expanded', quick.hidden ? 'false' : 'true'));
+    if (!quick.hidden) {
+      if (!qPlace.options.length) [...placeSel.options].forEach(o => qPlace.add(new Option(o.text, o.value)));
+      syncQuick();
+    }
+  }
+  heads.forEach(h => {
+    h.addEventListener('click', toggleQuick);
+    h.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleQuick(); } });
+  });
+  qDate.addEventListener('change', () => { if (!qDate.value) return; dateInput.value = qDate.value; dateInput.dispatchEvent(new Event('change')); });
+  qTime.addEventListener('change', () => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(qTime.value);
+    if (!m) return;
+    timeSlider.value = Math.round((+m[1] * 60 + +m[2]) / 5) * 5;
+    timeSlider.dispatchEvent(new Event('input'));
+  });
+  qPlace.addEventListener('change', () => { placeSel.value = qPlace.value; placeSel.dispatchEvent(new Event('change')); });
+
   dateInput.addEventListener('change', () => {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateInput.value);
     if (!m) { render(); return; }
@@ -2016,9 +2323,25 @@ function houseOf(lon, cusps) {
 
   const playBtn = document.getElementById('play');
   let last = null;
+  let minAcc = 0;
   function frame(ts) {
     if (!state.playing) return;
-    if (last !== null) state.jd += state.speed * (ts - last) / 1000;
+    if (last !== null) {
+      const dt = (ts - last) / 1000;
+      if (state.speed < 1) {
+        /* moins d'un jour par seconde : l'heure avance, et la date passe au jour suivant à minuit */
+        minAcc += state.speed * 1440 * dt;
+        const whole = Math.floor(minAcc);
+        if (whole) {
+          minAcc -= whole;
+          state.minutes += whole;
+          while (state.minutes >= 1440) { state.minutes -= 1440; state.jd += 1; }
+          timeSlider.value = Math.round(state.minutes / 5) * 5;
+        }
+      } else {
+        state.jd += state.speed * dt;
+      }
+    }
     last = ts;
     if (state.jd >= JD_MAX) { state.jd = JD_MAX; stop(); }
     render();
@@ -2198,6 +2521,7 @@ function houseOf(lon, cusps) {
     if (moved) setInstant(r.t, place);
     const f = figAlts(fi, instantJD(), place);
     if (!state.compass) state.heading = f.az;
+    if (state.view === 'face' && !state.compass) state.faceAlt = Math.max(5, Math.min(70, f.med));
     const rezoom = state.zoom > 1 || state.panX !== 0 || state.panY !== 0;
     if (rezoom) { state.zoom = 1; state.panX = 0; state.panY = 0; }
     render();
