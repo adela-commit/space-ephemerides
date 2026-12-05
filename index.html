@@ -310,7 +310,8 @@ input[type="date"]{color-scheme:light dark}
 
     <div class="grp">
       <div class="gt"><label for="dateInput">Date</label></div>
-      <input type="range" id="slider" min="0" max="1" step="1" aria-label="Date, de 1900 à 2100">
+      <input type="range" id="slider" min="-1000" max="1000" step="1" value="0" aria-label="Changer de date : un peu pour quelques jours, davantage pour des mois, jusqu’au bout pour des années">
+      <div class="gt" aria-hidden="true"><span>← passé</span><span id="slideDelta"></span><span>futur →</span></div>
       <div class="row">
         <input type="date" id="dateInput" min="1900-01-01" max="2100-12-31">
         <button type="button" id="today">Aujourd’hui</button>
@@ -1523,7 +1524,6 @@ function houseOf(lon, cusps) {
   const northBtn = document.getElementById('north');
   const compassBtn = document.getElementById('compass');
   const compassMsg = document.getElementById('compassMsg');
-  slider.max = Math.round(JD_MAX - JD_MIN);
   PLACES.forEach((p, i) => {
     const o = document.createElement('option');
     o.value = i;
@@ -1836,6 +1836,60 @@ function houseOf(lon, cusps) {
     });
     conTicks.setAttribute('d', dc);
 
+    /* Lisibilité à tous les zooms : aucun texte ne doit en recouvrir un autre. Les points cardinaux et les planètes
+       restent toujours ; viennent ensuite les noms des constellations du zodiaque, puis des autres, puis les noms
+       d'étoiles du plus brillant au plus faible. Un nom masqué réapparaît en zoomant, dès qu'il a la place. */
+    const lsc = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--lbl-scale')) || 1;
+    const boxes = [];
+    const shown = l => l && l.getAttribute('display') !== 'none';
+    const boxOf = l => {
+      if (l._lsc !== lsc || !l._w) {
+        const cs2 = getComputedStyle(l);
+        l._w = l.getComputedTextLength();
+        l._fs = parseFloat(cs2.fontSize) || 13;
+        l._anc = cs2.textAnchor;
+        l._lsc = lsc;
+      }
+      const x = +l.getAttribute('x'), y = +l.getAttribute('y'), anc = l.getAttribute('text-anchor') || l._anc;
+      const x0 = anc === 'end' ? x - l._w : anc === 'middle' ? x - l._w / 2 : x;
+      return [x0 - 2, y - l._fs * 0.6, x0 + l._w + 2, y + l._fs * 0.6];
+    };
+    const over = b => boxes.some(k => b[0] < k[2] && b[2] > k[0] && b[1] < k[3] && b[3] > k[1]);
+    const place2 = (l, keep, movable) => {
+      if (!shown(l)) return;
+      let b = boxOf(l);
+      if (!keep && over(b) && movable) {
+        /* nom d'étoile gêné : on essaie de l'autre côté du point, puis au-dessus, puis en dessous */
+        const x = +l.getAttribute('x'), y = +l.getAttribute('y'), anc = l.getAttribute('text-anchor') || 'start';
+        const dx = anc === 'end' ? 16 : -16, h = l._fs * 1.1;
+        const tries = [[x + dx, y, anc === 'end' ? 'start' : 'end'], [x + dx / 2, y - h, anc], [x + dx / 2, y + h, anc]];
+        for (const [tx, ty, ta] of tries) {
+          l.setAttribute('x', f1(tx)); l.setAttribute('y', f1(ty)); l.setAttribute('text-anchor', ta);
+          b = boxOf(l);
+          if (!over(b)) break;
+        }
+      }
+      if (!keep && over(b)) { l.setAttribute('display', 'none'); return; }
+      boxes.push(b);
+    };
+    if (!state.morph) {
+      cardinals.forEach(c => place2(c.t, true));
+      skyGroups.forEach(g => {
+        if (g.getAttribute('display') === 'none') return;
+        const m = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute('transform') || '');
+        if (m) boxes.push([+m[1] - 12, +m[2] - 12, +m[1] + 12, +m[2] + 12]);
+      });
+      conLabels.forEach(l => place2(l, false));
+      xLabels.forEach(l => place2(l, false));
+      const cand = [];
+      STARS.forEach((st, i) => { const l = starDots[i].label; if (shown(l)) cand.push([l, st.mag]); });
+      ALLFIGS.forEach((fg, fi) => fg.s.forEach((st, si) => {
+        const fd = figDots[fi][si];
+        if (fd && shown(fd.label)) cand.push([fd.label, st.mag]);
+      }));
+      cand.sort((a, b) => a[1] - b[1]).forEach(([l]) => place2(l, false, true));
+    }
+
     sub.textContent = hhmm(state.minutes) + ' à ' + place.n + ', ' + twilight(sunAlt);
     timeLabel.textContent = hhmm(state.minutes);
   }
@@ -1845,7 +1899,6 @@ function houseOf(lon, cusps) {
     const dt = dateOf(state.jd);
     dateText.textContent = fmt.format(dt);
     dateInput.value = iso(dt);
-    slider.value = Math.round(state.jd - JD_MIN);
     if (typeof updateConStatus === 'function' && state.view !== 'wheel') updateConStatus();
     if (typeof syncQuick === 'function') syncQuick();
   }
@@ -2266,7 +2319,29 @@ function houseOf(lon, cusps) {
   }
   compassBtn.addEventListener('click', () => { if (state.compass) compassOff(); else compassOn(); });
 
-  slider.addEventListener('input', () => setJD(JD_MIN + Number(slider.value)));
+  /* Curseur de date relatif : il part du milieu (date courante) ; l'écart est progressif — quelques jours près du
+     centre, des mois à mi-course, jusqu'à un siècle au bout — puis il revient au milieu quand on le lâche. */
+  let slideBase = null;
+  const slideDelta = document.getElementById('slideDelta');
+  const slideDays = u => Math.sign(u) * Math.round(Math.expm1(10.5 * Math.abs(u) / 1000));
+  const deltaLabel = d => {
+    const a = Math.abs(d), sg = d < 0 ? '−' : '+';
+    if (!a) return '';
+    if (a < 45) return sg + a + (a > 1 ? ' jours' : ' jour');
+    if (a < 700) return sg + Math.round(a / 30.44) + ' mois';
+    const y = Math.round(a / 365.25);
+    return sg + y + (y > 1 ? ' ans' : ' an');
+  };
+  slider.addEventListener('input', () => {
+    if (slideBase === null) { slideBase = state.jd; stop(); }
+    const d = slideDays(Number(slider.value));
+    slideDelta.textContent = deltaLabel(d);
+    setJD(slideBase + d);
+  });
+  const slideEnd = () => { slideBase = null; slider.value = 0; slideDelta.textContent = ''; };
+  slider.addEventListener('change', slideEnd);
+  slider.addEventListener('pointerup', slideEnd);
+  slider.addEventListener('pointercancel', slideEnd);
 
   /* Réglage rapide de la date, de l'heure et du lieu en touchant l'en-tête */
   const quick = document.getElementById('quick'), qDate = document.getElementById('qDate'), qTime = document.getElementById('qTime'), qPlace = document.getElementById('qPlace');
