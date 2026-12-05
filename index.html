@@ -350,7 +350,7 @@ input[type="date"]{color-scheme:light dark}
     </div>
 
     <div class="grp hzg">
-      <div class="gt"><label for="hdg">Direction du regard (en bas de la carte)</label><span class="gv" id="hdgLabel">180° S</span></div>
+      <div class="gt"><label for="hdg">Direction du regard (flèche)</label><span class="gv" id="hdgLabel">180° S</span></div>
       <input type="range" id="hdg" min="0" max="359" step="1" value="180">
       <div class="fcg" hidden>
         <div class="gt"><label for="faceAlt">Hauteur du regard</label><span class="gv" id="faceAltLabel">25°</span></div>
@@ -402,7 +402,7 @@ input[type="date"]{color-scheme:light dark}
     <ul class="list" id="list"></ul>
     <details class="hintd note" id="noteWheel" hidden><summary aria-label="Aide">ⓘ</summary><p class="hint">Zodiaque tropical ; positions géocentriques à l’heure locale et au lieu choisis, calculées à partir d’éléments orbitaux simplifiés, de 1900 à 2100 (écart de l’ordre de la minute d’arc ou moins ; détails dans « À propos et crédits »). Le symbole ℞ et la couleur signalent un mouvement rétrograde. Sur la roue, chaque planète occupe son propre cercle ; la Terre est au centre. Les maisons astrologiques dépendent du lieu et de l’heure : l’Ascendant (AS) est le degré du zodiaque qui se lève à l’est, le Milieu du Ciel (MC) celui qui culmine au sud. Le système Placidus n’est pas défini aux latitudes polaires : l’application bascule alors sur Porphyre. Survolez (ou touchez) un signe, une maison ou une planète pour lire son interprétation astrologique, résumée d’articles de Wikipédia ; l’astrologie est un système symbolique, sans validité scientifique établie. La roue tourne pour garder le Milieu du Ciel en haut lorsqu’un système de maisons est choisi ; sans maisons, le Bélier reste à gauche.</p></details>
     <details class="hintd note" id="noteMyth"><summary aria-label="Aide">ⓘ</summary><p class="hint">Les mythes et les interprétations sont des résumés rédigés à partir d’articles de Wikipédia ; pour plusieurs constellations anciennes, la fiche précise qu’il s’agit d’un résumé de la tradition grecque rédigé pour l’application, avec l’origine de la constellation tirée de Wikipédia (texte sous licence CC BY-SA), intégrés à la page : elle ne peut pas interroger Wikipédia en direct. Chaque fiche renvoie vers l’article d’origine. Pour les étoiles et les planètes, les liens passent par la recherche de Wikipédia, qui ouvre directement l’article lorsque son titre existe.</p></details>
-    <details class="hintd note" id="noteSky"><summary aria-label="Aide">ⓘ</summary><p class="hint">Le zénith est au centre et l’horizon en bordure. La direction du regard est en bas de la carte (petit triangle) : la moitié inférieure se lit comme une photo prise face à cette direction, horizon en bas et zénith vers le centre ; le ciel situé dans votre dos apparaît en haut, retourné. Par défaut, regard vers le sud : nord en haut, est à gauche, ouest à droite, comme sur une carte du ciel classique. Le bouton Boussole utilise les capteurs de l’appareil (position portrait, appareil à plat ou dressé) : il indique le nord magnétique, sans correction de déclinaison, et peut être indisponible selon le navigateur ou l’intégration de la page. L’heure est celle du lieu, heure d’été comprise ; le défilement du temps fait avancer la date à heure constante, sauf à la vitesse d’une heure par seconde, où c’est l’heure qui avance. Le trait pointillé est l’écliptique, découpé en constellations zodiacales par de petits traits (limites de l’Union astronomique internationale ; treize avec Ophiuchus), dont les noms sont inscrits à côté. Les étoiles affichées dépendent de la magnitude limite (liste complète jusqu’à la magnitude 2,5) ; les constellations zodiacales, ainsi qu’Orion, Cassiopée, les Pléiades, la Grande Ourse et la Petite Ourse, sont reliées par des traits schématiques entre leurs principales étoiles (bouton Figures) ; les autres constellations s’affichent depuis la recherche. La réfraction atmosphérique est ignorée ; la parallaxe de la Lune n’est corrigée qu’en hauteur.</p></details>
+    <details class="hintd note" id="noteSky"><summary aria-label="Aide">ⓘ</summary><p class="hint">Le zénith est au centre et l’horizon en bordure. La direction du regard est en bas de la carte (petit triangle), ou en haut quand la boussole est active : la moitié inférieure se lit comme une photo prise face à cette direction, horizon en bas et zénith vers le centre ; le ciel situé dans votre dos apparaît en haut, retourné. Par défaut, regard vers le sud : nord en haut, est à gauche, ouest à droite, comme sur une carte du ciel classique. Le bouton Boussole utilise les capteurs de l’appareil (position portrait, appareil à plat ou dressé) : il indique le nord magnétique, sans correction de déclinaison, et peut être indisponible selon le navigateur ou l’intégration de la page. L’heure est celle du lieu, heure d’été comprise ; le défilement du temps fait avancer la date à heure constante, sauf à la vitesse d’une heure par seconde, où c’est l’heure qui avance. Le trait pointillé est l’écliptique, découpé en constellations zodiacales par de petits traits (limites de l’Union astronomique internationale ; treize avec Ophiuchus), dont les noms sont inscrits à côté. Les étoiles affichées dépendent de la magnitude limite (liste complète jusqu’à la magnitude 2,5) ; les constellations zodiacales, ainsi qu’Orion, Cassiopée, les Pléiades, la Grande Ourse et la Petite Ourse, sont reliées par des traits schématiques entre leurs principales étoiles (bouton Figures) ; les autres constellations s’affichent depuis la recherche. La réfraction atmosphérique est ignorée ; la parallaxe de la Lune n’est corrigée qu’en hauteur.</p></details>
     <details class="about" id="about">
       <summary>À propos et crédits</summary>
       <p><strong>À propos.</strong> Space Ephemerides est une carte du ciel vue depuis la Terre : positions du Soleil, de la Lune et des planètes, étoiles repères, constellations et leurs mythes. Projet personnel, non professionnel. Tous les calculs sont faits sur votre appareil.</p>
@@ -1289,12 +1289,15 @@ function houseOf(lon, cusps) {
   /* ---------- Vue de l'horizon ---------- */
   const sky = document.getElementById('sky');
   const R = 290;
+  /* Vue Horizon : la direction du regard est en bas de la carte (lecture « tête levée ») ; avec la boussole,
+     téléphone tenu devant soi, elle passe en haut, du côté où pointe l'appareil. */
+  const domeOff = () => (state.compass ? 0 : 180);
   const projDome = (alt, az) => {
     /* La carte représente le ciel vu en levant la tête depuis le sol (comme une photo), pas vu d'au-dessus comme
        une carte terrestre : à cap égal, l'est et l'ouest sont donc inversés par rapport à une simple rotation
        d'azimut (d'où « heading - az » et non « az - heading »). La direction du regard
        (state.heading) est placée en bas de la carte, comme l'horizon sur une photo prise face à elle : d'où le + 180. */
-    const r = (90 - alt) / 90 * R * state.zoom, a = ((state.morph ? state.morph.dh : state.heading) + 180 - az) * RAD;
+    const r = (90 - alt) / 90 * R * state.zoom, a = ((state.morph ? state.morph.dh : state.heading) + domeOff() - az) * RAD;
     return [C + state.panX + r * Math.sin(a), C + state.panY - r * Math.cos(a)];
   };
   /* Vue « face au regard » : projection stéréographique centrée sur la direction regardée (cap state.heading,
@@ -1403,21 +1406,23 @@ function houseOf(lon, cusps) {
       return;
     }
     const k = state.zoom, cx = C + state.panX, cy = C + state.panY, Rk = R * k;
-    earthMark.setAttribute('transform', 'translate(' + f1(state.panX) + ' ' + f1(state.panY + R * (k - 1)) + ')');
+    earthMark.setAttribute('transform', state.compass
+      ? 'translate(' + f1(state.panX) + ' ' + f1(state.panY - R * (k - 1)) + ') rotate(180 ' + C + ' ' + C + ')'
+      : 'translate(' + f1(state.panX) + ' ' + f1(state.panY + R * (k - 1)) + ')');
     hCirc.setAttribute('cx', f1(cx)); hCirc.setAttribute('cy', f1(cy)); hCirc.setAttribute('r', f1(Rk));
     rA.setAttribute('cx', f1(cx)); rA.setAttribute('cy', f1(cy)); rA.setAttribute('r', f1(Rk * 2 / 3));
     rB.setAttribute('cx', f1(cx)); rB.setAttribute('cy', f1(cy)); rB.setAttribute('r', f1(Rk / 3));
     rose.setAttribute('d', 'M' + f1(cx - Rk) + ' ' + f1(cy) + 'L' + f1(cx + Rk) + ' ' + f1(cy) + 'M' + f1(cx) + ' ' + f1(cy - Rk) + 'L' + f1(cx) + ' ' + f1(cy + Rk));
-    rose.setAttribute('transform', 'rotate(' + f1(state.heading + 180) + ' ' + f1(cx) + ' ' + f1(cy) + ')');
+    rose.setAttribute('transform', 'rotate(' + f1(state.heading + domeOff()) + ' ' + f1(cx) + ' ' + f1(cy) + ')');
     cardinals.forEach(c => {
-      const a = (state.heading + 180 - c.az) * RAD;
+      const a = (state.heading + domeOff() - c.az) * RAD;
       const x = cx + (Rk + 17) * Math.sin(a), y = cy - (Rk + 17) * Math.cos(a);
       const ok = x >= 8 && x <= 632 && y >= 10 && y <= 630;
       c.t.setAttribute('x', f1(x));
       c.t.setAttribute('y', f1(y));
       c.t.setAttribute('display', ok ? 'inline' : 'none');
     });
-    const a0 = (state.heading + 180) * RAD;
+    const a0 = (state.heading + domeOff()) * RAD;
     miniN.setAttribute('x', f1(604 + 9 * Math.sin(a0)));
     miniN.setAttribute('y', f1(38 - 9 * Math.cos(a0)));
     miniG.setAttribute('display', k > 1.05 ? 'inline' : 'none');
@@ -1913,7 +1918,7 @@ function houseOf(lon, cusps) {
       lastFace = { zoom: fz, alt: state.faceAlt };
       state.zoom = Math.max(zoomMin(), Math.min(6, faceK * Math.PI / (2 * R)));
       state.panX = 0;
-      state.panY = -(90 - state.faceAlt) / 90 * R * state.zoom;
+      state.panY = (state.compass ? 1 : -1) * (90 - state.faceAlt) / 90 * R * state.zoom;
       clampPan();
       return { fz: fz, dh: state.heading, t0: 0, t1: 1, end: null };
     }
@@ -1922,7 +1927,7 @@ function houseOf(lon, cusps) {
       let alt = lastFace.alt, az = dh, zf = lastFace.zoom;
       if (r >= 2 || zd > 1.05) {
         alt = 90 - r / (R * zd) * 90;
-        if (r >= 2) az = rev(dh + 180 - Math.atan2(vx, -vy) / RAD);
+        if (r >= 2) az = rev(dh + domeOff() - Math.atan2(vx, -vy) / RAD);
         const half = 2 * Math.atan(300 / (2 * zd * 2 * R / Math.PI)) / RAD;
         zf = Math.max(0.6, Math.min(6, 50 / half));
       }
@@ -2260,7 +2265,7 @@ function houseOf(lon, cusps) {
     if (!gotSignal) {
       gotSignal = true;
       clearTimeout(compassTimer);
-      compassMsg.textContent = 'Boussole active : le bas de la carte suit la direction visée par l’appareil (téléphone levé vers le ciel, l’horizon visé apparaît en bas).';
+      compassMsg.textContent = 'Boussole active : la carte suit la direction de l’appareil, indiquée par la flèche.';
     }
     smooth = smooth === null ? h : rev(smooth + 0.25 * diff(h, smooth));
     state.heading = smooth;
@@ -2277,6 +2282,7 @@ function houseOf(lon, cusps) {
     hdg.disabled = state.compass;
     northBtn.disabled = state.compass;
     sky.style.cursor = state.compass ? 'default' : 'grab';
+    render();
   }
   function compassOff() {
     clearTimeout(compassTimer);
